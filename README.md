@@ -16,6 +16,7 @@
 - [8. 定时轮询与额度](#8-定时轮询与额度)
 - [9. 验收记录](#9-验收记录)
 - [10. 安全清单与上线后维护](#10-安全清单与上线后维护)
+- [11. 参考项目与延伸阅读](#11-参考项目与延伸阅读)
 
 ---
 
@@ -476,6 +477,48 @@ flowchart LR
 3. 查 `/health`；
 4. 用真实 QQ 消息端到端验证；
 5. 最后清理旧入口和旧密钥。
+
+---
+
+## 11. 参考项目（来自前期调研会话）
+
+> 本节只列会话 `session-0348728d-3d30-44cb-8337-2f1c7c136ffd` 里实际调研或部署过的开源项目，不是泛泛的生态清单。会话先研究了 `sirba666/qq-for-muse`，随后实际部署过 `Doulor/muse-qq-bridge`，并调研了 Muse API、Magpie 插件和其他 QQ 桥接方案。最终本手册采用的是自建的 Pages + Worker + D1 实现，没有复制这些仓库的代码，它们也不是运行时依赖。
+>
+> 完整分类、Muse API / 协议 SDK / Magpie 插件清单和风险提醒见 **[docs/REFERENCES.md](docs/REFERENCES.md)**。
+
+### 11.1 Muse → QQ 核心参考项目
+
+| 项目 | 路线 | 会话中的参考点 |
+|---|---|---|
+| [Doulor/muse-qq-bridge](https://github.com/Doulor/muse-qq-bridge) | QQ 官方机器人 | 会话里实际安装部署过的技能包，回复由原 Muse 智能体生成；功能全但组件多，也暴露了回合记忆、人设压过任务等问题 |
+| [sirba666/qq-for-muse](https://github.com/sirba666/qq-for-muse) | 固定 IP 服务器 + Muse 隧道 | 会话开头拿来问部署的仓库；主要是实战文档和模板，没有现成桥接程序，不是一键部署包 |
+| [tan000tan/qq-for-muse](https://github.com/tan000tan/qq-for-muse) | QQ 官方机器人 + Muse Hook | 部署指南和运维脚本，底层是 `unable-byte/qq-muse-bridge`；会话时很新，正式环境尚未充分验收 |
+| [unable-byte/qq-muse-bridge](https://github.com/unable-byte/qq-muse-bridge) | QQ 官方机器人 WebSocket | 官方 SDK 长连接、本地收件队列、Hook 唤醒、巡检自愈；依赖 Muse VM 的常驻能力 |
+| [anan-21/muse-qq-bridge](https://github.com/anan-21/muse-qq-bridge) | 官方机器人 / OneBot | 沿用原 Muse 会话与记忆；会话记录其当时仅支持单授权对象纯文本私聊，需要 Linux、Python 3.12+、Tailscale 与 Hook |
+| [AesonDotNet/qq-muse-relay](https://github.com/AesonDotNet/qq-muse-relay) | 官方机器人 + 独立前端 | QQ 前端常驻另一台服务器，Muse VM 通过 SSH 拉消息；会话认为较成熟，适合作为 Muse 休眠掉线时的升级方向 |
+| [elyue-0/muse-runtime-bridge-qq](https://github.com/elyue-0/muse-runtime-bridge-qq) | 官方机器人 + Side Chat | 单主人私聊桥，带账本、额度与防重复；要求完整 systemd/Hook，偏 root 技术预览 |
+| [znc15/MuseConnect](https://github.com/znc15/MuseConnect) | 个人 QQ / OneBot v11 + muse.ai | 自托管 Docker 网关，接 QQ、Telegram、Web；会话在“只用个人 QQ + Muse”约束下把它列为首选，建议放在常开电脑/VPS 而不是 Muse VM |
+| [NapNeko/NapCatQQ](https://github.com/NapNeko/NapCatQQ) | 个人 QQ 协议端 | 给 MuseConnect 等网关提供 OneBot v11；需要另一个机器人 QQ 号，属于非官方路线，有失效和风控风险 |
+| [h4rcakedv/muse2gate](https://github.com/h4rcakedv/muse2gate) | MuseConnect 改版 | 多平台自托管网关；会话建议同路线优先看上游 MuseConnect |
+| [Bao-qing/muse-im-bridge](https://github.com/Bao-qing/muse-im-bridge) | 多平台 Muse 桥 | 支持 QQ 官方机器人、OneBot v11、Telegram、微信 iLink；README 提醒不要把网关直接放在 Muse VM |
+| [DoDo-nb/muse-qq-bridge](https://github.com/DoDo-nb/muse-qq-bridge) | 官方机器人 + Cloudflare Worker/D1 | 思路与本手册的 Worker + D1 队列最接近的参考实现；仓库较新，采用前应自行审代码与权限 |
+| [oeaf/muse-qq-bridge](https://github.com/oeaf/muse-qq-bridge) | 官方 SDK + 文件队列 + Hook | 桥接模板，借鉴腾讯 `dsh-qqbot` 的做法；会话仅作候选核对 |
+| [site-chenwei/qq-muse-bridge](https://github.com/site-chenwei/qq-muse-bridge) | 官方机器人 + 阿里云常驻前端 | Node.js 官方 SDK 常驻收发，Muse 本体生成回复；可与 AesonDotNet 的 SSH 拉取式方案对照 |
+
+会话还抽查过 `Ybuqi/qq-bot`、`202883844/qq-muse-bot`、`norlingdumar-arch/muse-domestic-bridge`、`Seann-dev/musegateway` 等较新或非 QQ 专用的项目，说明与边界见附录。
+
+### 11.2 同会话调研的 Muse API / 协议 / Magpie 生态
+
+这些主要解决“把 Muse 模型接给编码客户端”或“把 muse.ai 转成 OpenAI 兼容 API”，不是让原 Muse 智能体在 QQ 回复，完整表格见 [docs/REFERENCES.md](docs/REFERENCES.md)：
+
+- **网关 / 协议 SDK**：[czg86389-hub/muse2api](https://github.com/czg86389-hub/muse2api)、[DaBinBinah/muse-bridge](https://github.com/DaBinBinah/muse-bridge)、[CoolkHz/muse-protocol-go](https://github.com/CoolkHz/muse-protocol-go)、[DhabeRushabh/muse-pool](https://github.com/DhabeRushabh/muse-pool)
+- **Magpie 插件**：[sonvivu/magpie-muse-auth](https://github.com/sonvivu/magpie-muse-auth)、[DylanLIiii/magpie-muse-bridge](https://github.com/DylanLIiii/magpie-muse-bridge)、[JohnWangggg/magpie-muse-web](https://github.com/JohnWangggg/magpie-muse-web)、[weisyr/magpie-muse-ai](https://github.com/weisyr/magpie-muse-ai)、[teddyztd/magpie-plugin-muse2api](https://github.com/teddyztd/magpie-plugin-muse2api)、[DaBinBinah/muse-bridge-magpie](https://github.com/DaBinBinah/muse-bridge-magpie) 等
+
+### 11.3 从会话里带出来的边界提醒
+
+- **官方机器人路线 ≠ 个人 QQ 路线**：前者要 AppID/AppSecret 或官方扫码，受被动回复窗口与审核限制；后者靠 NapCat/OneBot，需要额外机器人 QQ，非官方且有风控风险。
+- **“Muse 本人在 QQ 回复” ≠ “调用 Muse 模型”**：前者要保留原会话、记忆与工具，后者多为网页逆向或第三方网关，可能触发限流、封号或服务条款风险。
+- **同名项目很多**：`magpie-muse-bridge` 是官方 CLI/SDK 路线，`MuseBridge`/`muse-bridge-magpie` 是网页反代路线；`MuseWork` 系列并不是 Meta Muse API。低星新仓库先读源码，不要把 Cookie、AppSecret 或高权限环境直接交出去。
 
 ---
 
